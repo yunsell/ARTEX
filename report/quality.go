@@ -102,11 +102,11 @@ func qualityFromDBFinding(f *db.DBFinding) Quality {
 // Keep the explanation alongside the verification result, ahead of any long
 // evidence block. The traffic section, when present, supplies its own count.
 func writeAssessment(b *strings.Builder, q Quality, evidence, level string, showCount bool) {
-	fmt.Fprintf(b, "%s Verification and confidence\n\n", level)
+	fmt.Fprintf(b, tr("%s Verification and confidence\n\n"), level)
 	b.WriteString(qualityBullets(q, showCount))
 	b.WriteString(qualityNarrative(q))
 	if strings.TrimSpace(evidence) != "" {
-		fmt.Fprintf(b, "%s Evidence\n\n%s\n", level, fencedBlock(evidence))
+		fmt.Fprintf(b, tr("%s Evidence\n\n%s\n"), level, fencedBlock(evidence))
 	}
 }
 
@@ -119,27 +119,27 @@ func qualityBullets(q Quality, showCount bool) string {
 	// A failed lookup is not an absence: say the fields could not be read, and say
 	// nothing else. A DB error must never turn into a claim about the finding.
 	if q.Unavailable {
-		b.WriteString("- **Verification**: unknown (quality lookup failed — proof strength unavailable)\n\n")
+		b.WriteString(tr("- **Verification**: unknown (quality lookup failed — proof strength unavailable)\n\n"))
 		return b.String()
 	}
 	if q.Missing {
-		b.WriteString("- **Verification**: not assessed (no finding record — quality fields unavailable)\n\n")
+		b.WriteString(tr("- **Verification**: not assessed (no finding record — quality fields unavailable)\n\n"))
 		return b.String()
 	}
 	if q.RecordID > 0 {
-		fmt.Fprintf(&b, "- **Finding record**: #%d\n", q.RecordID)
+		fmt.Fprintf(&b, tr("- **Finding record**: #%d\n"), q.RecordID)
 	}
-	fmt.Fprintf(&b, "- **Verification**: %s\n", verificationLabel(q.Verification))
-	fmt.Fprintf(&b, "- **PoE level**: %d\n", q.PoE)
+	fmt.Fprintf(&b, tr("- **Verification**: %s\n"), tr(verificationLabel(q.Verification)))
+	fmt.Fprintf(&b, tr("- **PoE level**: %d\n"), q.PoE)
 	if showCount {
 		if q.TrafficCount > 0 {
-			fmt.Fprintf(&b, "- **Proof**: %d bound traffic exchange(s)\n", q.TrafficCount)
+			fmt.Fprintf(&b, tr("- **Proof**: %d bound traffic exchange(s)\n"), q.TrafficCount)
 		} else {
-			b.WriteString("- **Proof**: no bound traffic evidence\n")
+			b.WriteString(tr("- **Proof**: no bound traffic evidence\n"))
 		}
 	}
 	if note := oneLine(q.VerificationNote); note != "" {
-		fmt.Fprintf(&b, "- **Verification note**: %s\n", note)
+		fmt.Fprintf(&b, tr("- **Verification note**: %s\n"), note)
 	}
 	b.WriteString("\n")
 	return b.String()
@@ -154,10 +154,10 @@ func qualityNarrative(q Quality) string {
 	}
 	var b strings.Builder
 	if strings.TrimSpace(q.ConfidenceRationale) != "" {
-		fmt.Fprintf(&b, "**Confidence rationale**:\n\n%s\n\n", q.ConfidenceRationale)
+		fmt.Fprintf(&b, tr("**Confidence rationale**:\n\n%s\n\n"), q.ConfidenceRationale)
 	}
 	if strings.TrimSpace(q.Counterevidence) != "" {
-		fmt.Fprintf(&b, "**Counterevidence**:\n\n%s\n\n", q.Counterevidence)
+		fmt.Fprintf(&b, tr("**Counterevidence**:\n\n%s\n\n"), q.Counterevidence)
 	}
 	return b.String()
 }
@@ -170,7 +170,7 @@ func staleReportNotice(stale bool) string {
 	if !stale {
 		return ""
 	}
-	return "> **Outdated report** — The evidence has changed; the detailed report needs updating.\n\n"
+	return tr("> **Outdated report** — The evidence has changed; the detailed report needs updating.\n\n")
 }
 
 // Only fold a redundant opening title. A different heading, internal headings,
@@ -242,7 +242,7 @@ func detailedReportShaped(body, heading string, limit int, shape func(string) st
 			cut = shape(cut)
 		}
 		return heading + "\n\n" + cut +
-			fmt.Sprintf("\n\n_Detailed report truncated at %d KiB; read the full text from the finding record._\n\n", limit>>10)
+			fmt.Sprintf(tr("\n\n_Detailed report truncated at %d KiB; read the full text from the finding record._\n\n"), limit>>10)
 	}
 	if shape != nil {
 		s = shape(s)

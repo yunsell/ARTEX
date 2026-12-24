@@ -28,6 +28,7 @@ import (
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/egress"
 	"github.com/Autumn-27/artex/internal/vedascatalog"
+	"github.com/Autumn-27/artex/report"
 	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/artex/server"
 	"github.com/Autumn-27/artex/telemetry"
@@ -216,6 +217,9 @@ func run() int {
 	}
 	// JWT signing key directory (also holds secret.key, see server.NewManager).
 	keyDir := config.KeyDir()
+	if lang := os.Getenv("ARTEX_REPORT_LANG"); !report.SetLanguage(lang) {
+		slog.Warn("[config] unknown ARTEX_REPORT_LANG, reports stay in English", "value", lang)
+	}
 	// Proxies whose X-Forwarded-For the login rate limit reads; empty trusts none.
 	trusted, err := server.ParseTrustedProxies(os.Getenv("ARTEX_TRUSTED_PROXIES"))
 	if err != nil {

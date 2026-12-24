@@ -103,26 +103,26 @@ func (c *findingCounts) add(severity string, q Quality) {
 }
 
 func (c *findingCounts) writeSummary(b *strings.Builder) {
-	b.WriteString("| Severity | Count |\n| --- | ---: |\n")
+	b.WriteString(tr("| Severity | Count |\n| --- | ---: |\n"))
 	for i, label := range severities {
-		fmt.Fprintf(b, "| %s | %d |\n", label, c.severity[i])
+		fmt.Fprintf(b, "| %s | %d |\n", tr(label), c.severity[i])
 	}
 	if other := c.severity[len(severities)]; other > 0 {
-		fmt.Fprintf(b, "| Other / unrated | %d |\n", other)
+		fmt.Fprintf(b, tr("| Other / unrated | %d |\n"), other)
 	}
 	b.WriteString("\n")
 	if len(c.verification) > 0 {
 		var counts []string
 		for label, count := range c.verification {
-			counts = append(counts, fmt.Sprintf("%s %d", label, count))
+			counts = append(counts, fmt.Sprintf("%s %d", tr(label), count))
 		}
 		sort.Strings(counts)
-		fmt.Fprintf(b, "**Verification**: %s\n\n", strings.Join(counts, " · "))
+		fmt.Fprintf(b, tr("**Verification**: %s\n\n"), strings.Join(counts, " · "))
 	}
 }
 
 func findingHeading(severity, name string) string {
-	return fmt.Sprintf("[%s] %s", strings.ToUpper(nz(severityLabel(severity), "unrated")), headingName(name))
+	return fmt.Sprintf("[%s] %s", strings.ToUpper(trValue(nz(severityLabel(severity), "unrated"))), headingName(name))
 }
 
 // severityLabel makes a finding's severity safe inside the heading's brackets.
@@ -144,7 +144,7 @@ func headingName(name string) string {
 	name = strings.Join(strings.Fields(name), " ")
 	name = strings.TrimLeft(name, "#> ")
 	if name == "" {
-		return "Uncategorized"
+		return tr("Uncategorized")
 	}
 	if r := []rune(name); len(r) > headingNameMaxRunes {
 		name = strings.TrimSpace(string(r[:headingNameMaxRunes])) + "…"
@@ -173,9 +173,9 @@ func writeFindingSummary(b *strings.Builder, name, summary string, single bool) 
 		summary = escapeHeadingMarkers(summary)
 	}
 	if single {
-		b.WriteString("## Summary\n\n")
+		b.WriteString(tr("## Summary\n\n"))
 	}
-	fmt.Fprintf(b, "%s\n\n", nz(summary, "_No summary provided._"))
+	fmt.Fprintf(b, "%s\n\n", nz(summary, tr("_No summary provided._")))
 }
 
 // escapeHeadingMarkers escapes the heading and quote markers at the start of
@@ -198,7 +198,7 @@ func escapeHeadingMarkers(s string) string {
 
 func reportTime(t time.Time) string {
 	if t.IsZero() {
-		return "Unknown"
+		return tr("Unknown")
 	}
 	return t.Format("2006-01-02 15:04:05 -07:00")
 }
@@ -206,9 +206,9 @@ func reportTime(t time.Time) string {
 // Markdown renders the report.
 func Markdown(in Input) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Penetration Test Report — %s\n\n", nz(in.Title, "Unnamed task"))
-	fmt.Fprintf(&b, "- **Task goal**: %s\n", nz(in.Goal, "(unspecified)"))
-	fmt.Fprintf(&b, "- **Generated at**: %s\n\n", reportTime(in.GeneratedAt))
+	fmt.Fprintf(&b, tr("# Penetration Test Report — %s\n\n"), nz(in.Title, tr("Unnamed task")))
+	fmt.Fprintf(&b, tr("- **Task goal**: %s\n"), nz(in.Goal, tr("(unspecified)")))
+	fmt.Fprintf(&b, tr("- **Generated at**: %s\n\n"), reportTime(in.GeneratedAt))
 
 	// A finding triaged as false positive, duplicate or ignored is not a
 	// vulnerability of this task (the same rule as findings_total and goal
@@ -233,16 +233,16 @@ func Markdown(in Input) string {
 	}
 
 	// summary
-	fmt.Fprintf(&b, "## Summary\n\n")
-	fmt.Fprintf(&b, "- Confirmed findings: **%d**\n", len(fs))
+	b.WriteString(tr("## Summary\n\n"))
+	fmt.Fprintf(&b, tr("- Confirmed findings: **%d**\n"), len(fs))
 	if excluded > 0 {
-		fmt.Fprintf(&b, "- Left out after triage (false positive, duplicate or ignored): %d\n", excluded)
+		fmt.Fprintf(&b, tr("- Left out after triage (false positive, duplicate or ignored): %d\n"), excluded)
 	}
-	fmt.Fprintf(&b, "- Assets: ")
+	b.WriteString(tr("- Assets: "))
 	if in.AssetCounts == nil {
-		b.WriteString("counts unavailable")
+		b.WriteString(tr("counts unavailable"))
 	} else if len(in.AssetCounts) == 0 {
-		b.WriteString("none recorded")
+		b.WriteString(tr("none recorded"))
 	}
 	var types []string
 	for t := range in.AssetCounts {
@@ -253,7 +253,7 @@ func Markdown(in Input) string {
 		if i > 0 {
 			b.WriteString(", ")
 		}
-		fmt.Fprintf(&b, "%s %d", t, in.AssetCounts[t])
+		fmt.Fprintf(&b, "%s %d", trValue(t), in.AssetCounts[t])
 	}
 	b.WriteString("\n\n")
 	if len(fs) > 0 {
@@ -261,39 +261,39 @@ func Markdown(in Input) string {
 	}
 
 	// findings
-	fmt.Fprintf(&b, "## Findings\n\n")
+	b.WriteString(tr("## Findings\n\n"))
 	if len(fs) == 0 {
-		b.WriteString("_No vulnerabilities confirmed this time._\n\n")
+		b.WriteString(tr("_No vulnerabilities confirmed this time._\n\n"))
 	} else {
 		sort.SliceStable(fs, func(i, j int) bool { return severityRank(fs[i].Severity) < severityRank(fs[j].Severity) })
 		for i, f := range fs {
 			if i > 0 {
 				b.WriteString("---\n\n")
 			}
-			name := nz(f.Name, nz(f.VulnClass, "Uncategorized"))
+			name := nz(f.Name, nz(f.VulnClass, tr("Uncategorized")))
 			fmt.Fprintf(&b, "### %d. %s\n\n", i+1, findingHeading(f.Severity, name))
 			writeFindingSummary(&b, name, f.Summary, false)
-			fmt.Fprintf(&b, "- **Status**: %s\n\n", nz(f.Status, "Not recorded"))
+			fmt.Fprintf(&b, tr("- **Status**: %s\n\n"), trValue(nz(f.Status, "Not recorded")))
 			writeAssessment(&b, f.Q, f.PoC, "####", true)
 			b.WriteString(staleReportNotice(f.Q.ReportStale()))
 			// Reindent after the cap so the parse is bounded by reportMaxReportBytes.
-			b.WriteString(detailedReportShaped(reportBody(f.Q.Report, name, f.Severity), "**Detailed report:**",
+			b.WriteString(detailedReportShaped(reportBody(f.Q.Report, name, f.Severity), tr("**Detailed report:**"),
 				reportMaxReportBytes, func(s string) string { return reindentMarkdownHeadings(s, 4) }))
 		}
 	}
 
 	if c := in.Coverage; c != nil {
-		fmt.Fprintf(&b, "## Coverage gaps\n\n")
+		b.WriteString(tr("## Coverage gaps\n\n"))
 		if c.Completeness != nil {
-			fmt.Fprintf(&b, "- **Completeness**: %s. %s\n", c.Completeness.State, c.Completeness.Caveat)
+			fmt.Fprintf(&b, tr("- **Completeness**: %s. %s\n"), trValue(c.Completeness.State), coverageCaveat(c.Completeness))
 		}
-		fmt.Fprintf(&b, "- Ledger entries: %d, open gaps: %d\n", len(c.Entries), len(c.Gaps))
+		fmt.Fprintf(&b, tr("- Ledger entries: %d, open gaps: %d\n"), len(c.Entries), len(c.Gaps))
 		for i, g := range c.Gaps {
 			if i == reportMaxGaps {
-				fmt.Fprintf(&b, "- and %d more (see the coverage API)\n", len(c.Gaps)-reportMaxGaps)
+				fmt.Fprintf(&b, tr("- and %d more (see the coverage API)\n"), len(c.Gaps)-reportMaxGaps)
 				break
 			}
-			fmt.Fprintf(&b, "- %s\n", g)
+			fmt.Fprintf(&b, "- %s\n", coverageGap(g))
 		}
 		b.WriteString("\n")
 	}

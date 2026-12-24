@@ -121,13 +121,45 @@ docker compose up -d artex
 
 ## 7. 보고서를 한국어로 받기
 
-화면은 한국어지만 에이전트가 쓰는 글은 기본 프롬프트에 따라 영어로 나옵니다. **AI 및 도구 → 에이전트**에서
-해당 에이전트를 열고 **구성 및 프롬프트**를 수정하세요.
+### 보고서 틀
 
-| 에이전트 | 찾을 문장 | 바꿀 문장 |
-|---|---|---|
-| `reporter` | `Write in English.` | `Write in Korean. Keep the section headings, code, requests and evidence excerpts in their original form.` |
-| `retester` | `Reply concisely in English.` | `Reply concisely in Korean.` |
+작업의 보고서 탭과 내보낸 파일(Markdown, CSV)의 제목과 항목 이름은 `.env`의 설정을 따릅니다. 기본은
+영어입니다. 아래 줄을 넣고 `docker compose up -d artex`로 패널을 교체하세요.
+
+```text
+ARTEX_REPORT_LANG=ko
+```
+
+### 에이전트가 쓰는 글
+
+에이전트가 쓰는 글은 각자의 프롬프트를 따르며 기본은 영어입니다. **AI 및 도구 → 에이전트**에서 해당
+에이전트를 열고 **구성 및 프롬프트**를 수정하세요. 저장할 때마다 새 버전이 생기므로 되돌릴 수 있습니다.
+
+**`reporter`**: `Write in English.`를 아래 문장으로 바꿉니다.
+
+```text
+Write the whole report in Korean (한국어), in plain polite style (합니다체), including the section headings: Overview → 개요, Impact → 영향, Measured impact → 측정된 영향, Affected scope → 영향 범위, Reproduction steps → 재현 절차, Evidence → 증거, PoC → PoC, Root cause analysis → 원인 분석, Remediation → 수정 방안. Keep code, commands, payloads, URLs, parameter names, HTTP requests/responses, identifiers and quoted evidence excerpts exactly in their original form; never translate them, and copy evidence_quotes verbatim.
+```
+
+**`retester`**: `Reply concisely in English.`를 아래 문장으로 바꿉니다.
+
+```text
+Write summary, evidence, negative_control explanations and every reply concisely in Korean (한국어). Keep the verdict value exactly as reproduced, fixed or inconclusive, and keep code, commands, URLs, HTTP requests/responses and quoted excerpts in their original form.
+```
+
+**`worker`, `pentest`**: 프롬프트 맨 끝에 아래 내용을 붙입니다. 취약점의 이름과 요약이 한국어로 나옵니다.
+
+```text
+**Output language, per tool**:
+- report_finding → ONLY name and summary are in Korean (한국어); a human reads them. Inside the Korean text, name the vulnerability class with its standard English term (for example "주문 조회 API의 IDOR", "검색 기능의 SQL injection"), and put every URL, host, path, parameter and payload in backticks exactly as it is. All its other fields are in English; PoC and evidence are verbatim.
+- record_fact → summary and detail are ALWAYS in English, never in Korean, even right after a Korean finding: the platform matches English words in facts. Example: summary="User A cannot modify order 1042 of user B via PUT /api/orders/1042 (403)".
+- Everything else (assets, coverage records, hints, steering, the DEBRIEF block, other tool arguments) → English.
+```
+
+**`mainagent`, `auto`**: `concisely in plain language`라고 적힌 문장을 한국어로 답하라는 문장으로 바꿉니다.
+
+> 사실(`record_fact`), 인텐트, 목표는 영어로 두세요. ARTEX는 이 기록의 영어 표현을 분석해 과도한 결론을
+> 걸러내고, 공격 경로를 잇고, 점검 범위를 계산합니다. 한국어로 바꾸면 이 기능이 오류 없이 약해집니다.
 
 이미 작성된 보고서는 바뀌지 않고, 이후에 만드는 보고서부터 적용됩니다.
 
