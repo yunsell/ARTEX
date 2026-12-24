@@ -206,6 +206,27 @@ test("Spanish browser tags, fallback languages and blocked storage", async () =>
   assert.equal((await load({ languages: [], language: "es-ES" })).api.locale, "en");
 });
 
+test("saved Korean preference wins and sets the document and Intl locale", async () => {
+  const { api, document } = await load({ saved: "ko", languages: ["tr-TR"] });
+  assert.equal(api.locale, "ko");
+  assert.equal(api.intlLocale, "ko-KR");
+  assert.equal(document.documentElement.lang, "ko");
+  assert.equal(api.t("Language"), "언어");
+  assert.equal(api.t("{count} tasks", { count: 3 }), "작업 3개");
+  assert.equal(api.t("Task #{id}", { id: 7 }), "작업 #7");
+  assert.equal(api.t("constructor"), "constructor");
+  assert.equal(api.t("__proto__"), "__proto__");
+});
+
+test("Korean browser tags, fallback languages and blocked storage", async () => {
+  for (const tag of ["ko", "ko-KR", "KO-kr"]) {
+    assert.equal((await load({ languages: [tag] })).api.locale, "ko");
+  }
+  assert.equal((await load({ saved: "invalid", languages: ["de-DE", "ko-KR"] })).api.locale, "ko");
+  assert.equal((await load({ blocked: true, languages: ["ko-KR"] })).api.locale, "ko");
+  assert.equal((await load({ saved: "en", languages: ["ko-KR"] })).api.locale, "en");
+});
+
 test("existing English and Turkish preferences and formatting are preserved", async () => {
   const english = (await load({ saved: "en", languages: ["zh-CN"] })).api;
   const turkish = (await load({ saved: "tr", languages: ["zh-CN"] })).api;
